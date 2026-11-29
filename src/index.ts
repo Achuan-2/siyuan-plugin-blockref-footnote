@@ -82,7 +82,7 @@ class FootnoteDialog {
     };
 
     constructor(
-        title: string,
+        selectionPreview: string,
         blockId: string,
         onSubmit: () => void,
         x: number,
@@ -105,9 +105,11 @@ class FootnoteDialog {
                 </div>
             </div>
             <div style="min-width: 0;max-width: 100%;padding: 0 8px;box-sizing: border-box;">
-                <div class="protyle-wysiwyg" style="padding: 0px; margin-bottom: 8px">
-                    <div style="border-left: 0.5em solid var(--b3-border-color); padding: 8px; margin: 8px 0; background: var(--b3-theme-background);color: var(--b3-theme-on-background);">${title}</div>
-                </div>
+                ${selectionPreview.trim() ? `
+                    <div class="protyle-wysiwyg" style="padding: 0px; margin-bottom: 8px">
+                        <div style="border-left: 0.5em solid var(--b3-border-color); padding: 8px; margin: 8px 0; background: var(--b3-theme-background);color: var(--b3-theme-on-background);">${selectionPreview}</div>
+                    </div>
+                ` : ''}
                 <div style="font-weight: bold; margin-bottom: 4px;background: var(--b3-theme-background);color: var(--b3-theme-on-background);">${i18n.footnoteContent}:</div>
                 <div id="footnote-protyle-container"></div>
             </div>
@@ -1274,6 +1276,7 @@ export default class PluginFootnote extends Plugin {
                 .replace(plainSpanPattern2, '$1') // 保留span标签中的文本内容
             let templates = settings.templates;
             const hasContentPlaceholder = templates.includes('${content}');
+            const templateIncludesSelection = /\$\{selection(?::text)?\}/.test(templates);
             templates = templates.replace(/\$\{selection\}/g, cleanSelection);
             // selectionText要对特殊符号进行处理，比如把英文双引号变为&quot;
             const escapeHtml = (text: string) => {
@@ -1476,10 +1479,9 @@ export default class PluginFootnote extends Plugin {
                 // 在显示脚注弹窗之前关闭进度条
                 this.closeLoadingDialog();
 
-                // Show footnote dialog with original selection text
                 await refreshSql();
                 new FootnoteDialog(
-                    cleanSelection,
+                    templateIncludesSelection ? '' : cleanSelection,
                     newBlockId,
                     async () => {
                         if (settings.enableOrderedFootnotes) {
